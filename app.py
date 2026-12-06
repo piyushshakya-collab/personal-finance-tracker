@@ -1,3 +1,6 @@
+import email
+from unicodedata import name
+
 from flask import Flask, render_template, request, redirect, url_for, session, flash, Response
 from werkzeug.security import generate_password_hash, check_password_hash
 from database import get_db_connection, init_db
@@ -31,6 +34,9 @@ def register():
                 (name, email, hashed_pw)
             )
             conn.commit()
+            conn.commit()
+print(f"NEW USER: {name} ({email})", flush=True)
+flash('Account ban gaya! Ab login karein.')     
             flash('Account ban gaya! Ab login karein.')
             return redirect(url_for('login'))
         except sqlite3.IntegrityError:
@@ -52,8 +58,9 @@ def login():
 
         if user and check_password_hash(user['password_hash'], password):
             session['user_id'] = user['id']
-            session['user_name'] = user['name']
-            return redirect(url_for('dashboard'))
+session['user_name'] = user['name']
+print(f"LOGIN: {user['name']} ({user['email']})", flush=True)
+return redirect(url_for('dashboard'))       
         else:
             flash('Galat email ya password!')
 
