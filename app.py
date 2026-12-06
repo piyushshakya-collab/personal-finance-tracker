@@ -1,6 +1,8 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash, Response
 from werkzeug.security import generate_password_hash, check_password_hash
 from database import get_db_connection, init_db
+from datetime import datetime
+import calendar
 import sqlite3
 import csv
 import io
@@ -91,6 +93,23 @@ def dashboard():
     chart_labels = [row['category'] for row in category_data]
     chart_values = [row['total'] for row in category_data]
 
+    # Current month ki daily limit aur aaj ka kharcha calculate karna
+    now = datetime.now()
+    current_month = now.strftime('%Y-%m')
+    today_str = now.strftime('%Y-%m-%d')
+    days_in_month = calendar.monthrange(now.year, now.month)[1]
+
+    monthly_income = sum(
+        t['amount'] for t in transactions
+        if t['type'] == 'income' and str(t['date']).startswith(current_month)
+    )
+    daily_limit = round(monthly_income / days_in_month, 2) if monthly_income > 0 else 0
+
+    today_expense = sum(
+        t['amount'] for t in transactions
+        if t['type'] == 'expense' and str(t['date']) == today_str
+    )
+
     return render_template(
         'dashboard.html',
         name=session['user_name'],
@@ -99,7 +118,9 @@ def dashboard():
         total_expense=total_expense,
         balance=balance,
         chart_labels=chart_labels,
-        chart_values=chart_values
+        chart_values=chart_values,
+        daily_limit=daily_limit,
+        today_expense=today_expense
     )
 
 @app.route('/add', methods=['POST'])

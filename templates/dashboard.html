@@ -42,7 +42,7 @@
         .container { max-width: 1100px; margin: 28px auto; padding: 0 20px; }
 
         /* Summary Cards */
-        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 28px; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 28px; }
         .card {
             background: #ffffff;
             padding: 22px 24px;
@@ -51,10 +51,12 @@
             border: 1px solid #e2e8f0;
         }
         .card-label { font-size: 13px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
-        .card-value { font-size: 28px; font-weight: 700; margin-top: 8px; }
+        .card-value { font-size: 26px; font-weight: 700; margin-top: 8px; }
+        .card-sub { font-size: 12px; color: #64748b; margin-top: 6px; font-weight: 500; }
         .text-income { color: #10b981; }
         .text-expense { color: #ef4444; }
         .text-balance { color: #4f46e5; }
+        .text-warning { color: #f59e0b; }
 
         /* Main 2-Column Grid */
         .main-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; margin-bottom: 28px; }
@@ -138,13 +140,25 @@
                 <div class="card-label">Net Balance</div>
                 <div class="card-value text-balance">₹ {{ "%.2f"|format(balance) }}</div>
             </div>
+            <div class="card">
+                <div class="card-label">Daily Limit</div>
+                <div class="card-value {% if daily_limit > 0 and today_expense > daily_limit %}text-expense{% else %}text-warning{% endif %}">
+                    ₹ {{ "%.2f"|format(daily_limit) }}
+                </div>
+                <div class="card-sub">
+                    Today's Spent: <strong>₹ {{ "%.2f"|format(today_expense) }}</strong>
+                    {% if daily_limit > 0 and today_expense > daily_limit %}
+                        <span class="text-expense">(Limit Crossed!)</span>
+                    {% endif %}
+                </div>
+            </div>
         </div>
 
         <!-- Add Transaction + Chart -->
         <div class="main-grid">
             <div class="panel">
                 <h3>Add New Transaction</h3>
-                <form action="/add" method="POST" class="form-grid">
+                <form action="/add" method="POST" class="form-grid" onsubmit="return checkDailyLimit()">
                     <div class="field">
                         <label>Type</label>
                         <select name="type" required>
@@ -257,5 +271,33 @@
         });
     </script>
     {% endif %}
+
+    <script>
+        function checkDailyLimit() {
+            const typeField = document.querySelector('[name="type"]');
+            const amountField = document.querySelector('[name="amount"]');
+
+            const type = typeField ? typeField.value : '';
+            const amount = parseFloat(amountField ? amountField.value : 0) || 0;
+
+            const dailyLimit = {{ daily_limit }};
+            const todayExpense = {{ today_expense }};
+
+            if (type === 'expense' && dailyLimit > 0) {
+                const newTotal = todayExpense + amount;
+                if (newTotal > dailyLimit) {
+                    const extra = (newTotal - dailyLimit).toFixed(2);
+                    return confirm(
+                        "⚠️ Daily Limit Alert!\n\n" +
+                        "Aapki Daily Limit: ₹" + dailyLimit + "\n" +
+                        "Aaj ka total kharcha (iske baad): ₹" + newTotal.toFixed(2) + " (₹" + extra + " zyada)\n\n" +
+                        "Isse aapki monthly income par asar pad sakta hai.\n" +
+                        "Kya aap phir bhi is expense ko add karna chahte hain?"
+                    );
+                }
+            }
+            return true;
+        }
+    </script>
 </body>
 </html>
