@@ -34,9 +34,7 @@ def register():
                 (name, email, hashed_pw)
             )
             conn.commit()
-            conn.commit()
-print(f"NEW USER: {name} ({email})", flush=True)
-flash('Account ban gaya! Ab login karein.')     
+print(f"NEW USER: {name} ({email})", flush=True)     
             flash('Account ban gaya! Ab login karein.')
             return redirect(url_for('login'))
         except sqlite3.IntegrityError:
